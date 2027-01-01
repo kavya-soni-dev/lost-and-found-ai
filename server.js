@@ -29,7 +29,7 @@ const suggestLimiter = rateLimit({
   max: 15,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "[Fallback] Rate limit reached (15/min). Pick a category manually or wait a minute." }
+  message: { error: "[Fallback] Suggestion unavailable (rate limit 15/min). Pick a category manually or wait a minute." }
 });
 
 function cleanText(value, maxLen) {
@@ -74,7 +74,7 @@ app.post("/api/suggest-category", suggestLimiter, async (req, res) => {
     return res.json({
       category: ruleBasedFallback(combined),
       source: "rule_fallback",
-      notice: "[Fallback] AI key not configured on server; used rule-based suggestion."
+      notice: "[Fallback] Suggestion unavailable (no API key set); used rule-based suggestion."
     });
   }
 
@@ -114,7 +114,7 @@ app.post("/api/suggest-category", suggestLimiter, async (req, res) => {
       return res.json({
         category: ruleBasedFallback(combined),
         source: "invalid_output_fallback",
-        notice: "[Fallback] AI returned an unexpected label; switched to a safe fallback you can edit."
+        notice: "[Fallback] Suggestion unavailable (unexpected reply); switched to a safe fallback you can edit."
       });
     }
 
@@ -131,8 +131,8 @@ app.post("/api/suggest-category", suggestLimiter, async (req, res) => {
       category: ruleBasedFallback(combined),
       source: isTimeout ? "timeout_fallback" : "unavailable_fallback",
       notice: isTimeout
-        ? "[Fallback] AI took too long; used a fallback category. Posting still works."
-        : "[Fallback] AI is unavailable right now; used a fallback category. Posting still works."
+        ? "[Fallback] Suggestion unavailable (timed out); used a fallback category. Posting still works."
+        : "[Fallback] Suggestion unavailable; used a fallback category. Posting still works."
     });
   } finally {
     clearTimeout(timer);
