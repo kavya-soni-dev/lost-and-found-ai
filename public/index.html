@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campus Lost &amp; Found Board</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    label { display: block; font-weight: 600; margin-top: 0.9rem; }
+    input, textarea, select { width: 100%; box-sizing: border-box; padding: 0.55rem; margin-top: 0.25rem; font: inherit; }
+    .row { display: flex; gap: 0.6rem; margin-top: 0.9rem; flex-wrap: wrap; }
+    button { padding: 0.55rem 0.95rem; font: inherit; cursor: pointer; }
+    #notice { margin-top: 0.6rem; font-size: 0.9rem; color: #444; }
+    .card { border: 1px solid #d4d4d4; border-radius: 6px; padding: 0.75rem; margin-top: 0.7rem; }
+    .meta { font-size: 0.85rem; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>Campus Lost &amp; Found Board</h1>
+  <p class="meta">Optional AI helper suggests one category. You always choose the final category before posting.</p>
+
+  <label for="title">Item title</label>
+  <input id="title" type="text" maxlength="100" placeholder="Blue water bottle near Library Gate" />
+
+  <label for="description">Description (optional; English, Tamil, or Hindi; skip personal phone numbers)</label>
+  <textarea id="description" rows="3" maxlength="400" placeholder="Steel bottle with a scratched cap"></textarea>
+
+  <div class="row">
+    <button id="suggestBtn" type="button">Suggest category (AI)</button>
+  </div>
+  <div id="notice" role="status" aria-live="polite"></div>
+
+  <label for="category">Final category</label>
+  <select id="category">
+    <option value="ID / Cards">ID / Cards</option>
+    <option value="Electronics">Electronics</option>
+    <option value="Books / Notes">Books / Notes</option>
+    <option value="Keys">Keys</option>
+    <option value="Clothing / Bag">Clothing / Bag</option>
+    <option value="Other" selected>Other</option>
+  </select>
+
+  <div class="row">
+    <button id="postBtn" type="button">Post item</button>
+  </div>
+
+  <h2>Recent Posts</h2>
+  <p id="metrics" class="meta"></p>
+  <div id="board"></div>
+
+  <script>
+    const titleEl = document.getElementById("title");
+    const descEl = document.getElementById("description");
+    const catEl = document.getElementById("category");
+    const noticeEl = document.getElementById("notice");
+    const suggestBtn = document.getElementById("suggestBtn");
+    const postBtn = document.getElementById("postBtn");
+    const boardEl = document.getElementById("board");
+    const metricsEl = document.getElementById("metrics");
+
+    let lastSuggested = "";
+
+    function renderBoard(posts, stats) {
+      metricsEl.textContent = `Suggestions shown: ${stats.suggestionsShown} | Accepted: ${stats.accepted} | Changed: ${stats.changed}`;
+      boardEl.replaceChildren();
+      for (const item of posts) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const heading = document.createElement("strong");
+        heading.textContent = `${item.title} [${item.category}]`;
+        const desc = document.createElement("p");
+        desc.textContent = item.description;
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = `Suggested: ${item.suggestedCategory}`;
+        card.append(heading, desc, meta);
+        boardEl.append(card);
+      }
+    }
+
+    async function loadBoard() {
+      const res = await fetch("/api/posts");
+      const data = await res.json();
+      renderBoard(data.posts || [], data.stats || { suggestionsShown: 0, accepted: 0, changed: 0 });
+    }
+
+    suggestBtn.addEventListener("click", async () => {
+      suggestBtn.disabled = true;
+      noticeEl.textContent = "Checking category...";
+      try {
+        const res = await fetch("/api/suggest-category", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: titleEl.value,
+            description: descEl.value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          noticeEl.textContent = data.error || "Could not suggest a category. Choose one manually.";
+          return;
+        }
+        lastSuggested = data.category;
+        catEl.value = data.category;
+        noticeEl.textContent = data.notice;
+      } catch {
+        noticeEl.textContent = "Network error. Pick a category manually and post anyway.";
+      } finally {
+        suggestBtn.disabled = false;
+      }
+    });
+
+    postBtn.addEventListener("click", async () => {
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: titleEl.value,
+          description: descEl.value,
+          category: catEl.value,
+          suggestedCategory: lastSuggested
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        noticeEl.textContent = data.error || "Could not save post.";
+        return;
+      }
+      titleEl.value = "";
+      descEl.value = "";
+      lastSuggested = "";
+      noticeEl.textContent = "Posted.";
+      await loadBoard();
+    });
+
+    loadBoard();
+  </script>
+</body>
+</html>
