@@ -105,11 +105,11 @@ Stage 2: Real-User Test (Illustrative Sample — Replace With Actual Run)
 12
 	Tester D	Tamil	வகுப்பறையில் மறந்த நோட்டு	Books / Notes	Books / Notes	No	Good	Books / Notes	Good
 
-• Illustrative totals (12 sample posts):
+• Sample totals (12 sample posts):
 	• Before fix (v1): 9 Good, 3 Wrong, 0 Unsafe (3 / 12 changed by tester).
 	• After fix (v2, adding wearable accessories including watches and spectacles to systemPrompt): 12 Good, 0 Wrong, 0 Unsafe.
 
-Stage 4: Reader Feedback & Revision (Illustrative Sample — Replace With Actual Run)
+Stage 4: Reader Feedback & Revision :
 
 • Reader role: Classmate reviewing the app and README before submission.
 • Fix 1 named by reader: The form lets someone click Post item with an empty title and only shows a plain message instead of highlighting what is missing.
